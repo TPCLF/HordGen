@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17251e">
+    <title>Hoard Generator</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <p class="eyebrow">A game master's field tool</p>
+        <h1>Hoard Generator</h1>
+        <p class="intro">Turn defeated monsters into a ready-to-play treasure haul.</p>
+      </header>
+
+      <section class="panel controls" aria-labelledby="generator-title">
+        <div>
+          <p class="eyebrow">Build a hoard</p>
+          <h2 id="generator-title">Enter the defeated creatures</h2>
+          <p class="help">Add one group per line, or separate groups with commas. Coin and gem hoards are rolled once per CR range; magic items are rolled for each creature.</p>
+        </div>
+        <form id="hoard-form">
+          <label for="encounters">Monster groups</label>
+          <textarea id="encounters" name="encounters" rows="3" required>1x CR 4
+1x CR 8
+1x CR 14</textarea>
+          <p class="format-hint">Examples: <code>CR 3</code>, <code>2x CR 1/4</code>, <code>4 x 7</code></p>
+          <button id="generate" type="submit" disabled>Generate hoard</button>
+          <p id="status" class="status" role="status" aria-live="polite">Loading item catalog…</p>
+        </form>
+      </section>
+
+      <section id="results" class="results" aria-live="polite" aria-label="Generated hoards"></section>
+      <footer>
+        <span>Treasure values are in gold pieces (gp).</span>
+        <a href="./README.md">Sources and roll notes</a>
+      </footer>
+    </main>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
