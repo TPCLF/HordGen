@@ -1,0 +1,63 @@
+name: Desktop builds
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-base-dev qt6-declarative-dev qt6-quickcontrols2-dev qt6-svg-dev qt6-base-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-controls-material qml6-module-qtquick-layouts qml6-module-qtquick-templates
+      - name: Build and test
+        run: |
+          ./bin/build
+          ./bin/test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HordGen-linux-x86_64
+          path: build/hordgen
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtdeclarative qtsvg
+      - name: Build native executable and deploy Qt runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Push-Location build
+          qmake ..\HordGen.pro "CONFIG+=release"
+          nmake
+          Pop-Location
+          $app = Join-Path $PWD "build\release\hordgen.exe"
+          if (!(Test-Path $app)) { throw "Expected executable not found: $app" }
+          windeployqt --release --qmldir src $app
+          Compress-Archive -Path "build\release\*" -DestinationPath "HordGen-Windows-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HordGen-Windows-x64
+          path: HordGen-Windows-x64.zip
+      - name: Attach portable Windows app to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HordGen-Windows-x64.zip

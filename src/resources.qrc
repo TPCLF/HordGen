@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="data/magic-items.json">../10 magic items.json</file>
+        <file alias="icons/hordgen.svg">../pkgbuild/hordgen.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/de.json">i18n/de.json</file>
+        <file alias="i18n/es.json">i18n/es.json</file>
+    </qresource>
+</RCC>

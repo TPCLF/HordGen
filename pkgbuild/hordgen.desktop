@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hoard Generator
+Comment=Generate treasure hoards for defeated creatures
+Exec=hordgen
+Icon=hordgen
+Terminal=false
+Categories=Game;Utility;
+StartupWMClass=hordgen

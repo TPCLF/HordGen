@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+"$ROOT/bin/build"
+install -Dm755 "$ROOT/build/hordgen" "$HOME/.local/bin/hordgen"
+install -Dm644 "$ROOT/pkgbuild/hordgen.desktop" "$HOME/.local/share/applications/hordgen.desktop"
+install -Dm644 "$ROOT/pkgbuild/hordgen.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/hordgen.svg"
+printf 'Installed HordGen. Make sure %s/.local/bin is in PATH.\n' "$HOME"
