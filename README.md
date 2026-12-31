@@ -20,10 +20,10 @@ Install the Qt development and QML runtime packages (Ubuntu 24.04 example):
 
 ```sh
 sudo apt install build-essential qt6-base-dev qt6-declarative-dev \
-  qt6-quickcontrols2-dev qt6-svg-dev \
+  qt6-svg-dev qt6-base-dev-tools \
   qml6-module-qtquick qml6-module-qtquick-window \
-  qml6-module-qtquick-controls qml6-module-qtquick-controls-material \
-  qml6-module-qtquick-layouts qml6-module-qtquick-templates
+  qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+  qml6-module-qtquick-templates
 ```
 
 Build and run from the project directory:
