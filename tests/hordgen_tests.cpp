@@ -2,6 +2,10 @@
 
 #include "backend.h"
 
+#include <QFile>
+#include <QLocale>
+#include <QTemporaryDir>
+
 class HordGenTests : public QObject {
     Q_OBJECT
 
@@ -69,6 +73,73 @@ private slots:
         QVERIFY(backend.status().contains(QStringLiteral("between 1 and 100")));
         QVERIFY(!backend.generate(QStringLiteral("CR dragon")));
         QVERIFY(backend.status().contains(QStringLiteral("Invalid CR")));
+    }
+
+    void exportsGeneratedHoardAsText()
+    {
+        Backend backend(42);
+        QVERIFY(backend.generate(QStringLiteral("CR 20")));
+
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("hoard.txt"));
+        QVERIFY(backend.exportHoard(QUrl::fromLocalFile(path)));
+        QVERIFY(!backend.statusError());
+
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(file.readAll());
+        QVERIFY(text.startsWith(QStringLiteral("Hoard Generator\n")));
+        QVERIFY(text.contains(QStringLiteral("CR 17+")));
+        QVERIFY(text.contains(QStringLiteral("Coinage:")));
+        QVERIFY(text.contains(QStringLiteral("Gemstones:")));
+        QVERIFY(text.contains(QStringLiteral("Creature Magic Items:")));
+
+        const QVariantMap hoard = backend.hoards().first().toMap();
+        const QVariantMap coin = hoard.value(QStringLiteral("coins")).toList().first().toMap();
+        const QString coinResult = coin.value(QStringLiteral("amount")).toInt() > 0
+            ? QStringLiteral("%1 %2")
+                .arg(QLocale().toString(coin.value(QStringLiteral("amount")).toInt()))
+                .arg(coin.value(QStringLiteral("key")).toString())
+            : QStringLiteral("none (roll %1; %2% chance)")
+                .arg(coin.value(QStringLiteral("roll")).toInt())
+                .arg(coin.value(QStringLiteral("chance")).toInt());
+        QVERIFY(text.contains(QStringLiteral("%1: %2")
+            .arg(coin.value(QStringLiteral("name")).toString(), coinResult)));
+
+        for (const QVariant &gemValue : hoard.value(QStringLiteral("gems")).toList()) {
+            const QVariantMap gem = gemValue.toMap();
+            QVERIFY(text.contains(QStringLiteral("%1 (%2) — %3 gp")
+                .arg(gem.value(QStringLiteral("name")).toString())
+                .arg(gem.value(QStringLiteral("type")).toString())
+                .arg(QLocale().toString(gem.value(QStringLiteral("valueGp")).toInt()))));
+        }
+
+        const QVariantMap group = hoard.value(QStringLiteral("groups")).toList().first().toMap();
+        const QVariantMap drop = group.value(QStringLiteral("drops")).toList().first().toMap();
+        QVERIFY(text.contains(drop.value(QStringLiteral("name")).toString()));
+        QVERIFY(text.endsWith(QLatin1Char('\n')));
+    }
+
+    void rejectsExportWithoutGeneratedHoard()
+    {
+        Backend backend(42);
+        QVERIFY(!backend.exportHoard(QUrl::fromLocalFile(QStringLiteral("hoard.txt"))));
+        QVERIFY(backend.statusError());
+        QVERIFY(backend.status().contains(QStringLiteral("Generate a hoard")));
+    }
+
+    void reportsTextFileWriteErrors()
+    {
+        Backend backend(42);
+        QVERIFY(backend.generate(QStringLiteral("CR 20")));
+
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("missing/hoard.txt"));
+        QVERIFY(!backend.exportHoard(QUrl::fromLocalFile(path)));
+        QVERIFY(backend.statusError());
+        QVERIFY(backend.status().contains(QStringLiteral("Could not save")));
     }
 };
 

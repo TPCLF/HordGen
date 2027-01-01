@@ -1,10 +1,14 @@
 #include "backend.h"
 
+#include <QByteArray>
+#include <QCoreApplication>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonValue>
+#include <QLocale>
 #include <QRegularExpression>
+#include <QSaveFile>
 
 #include <algorithm>
 #include <cmath>
@@ -473,6 +477,155 @@ bool Backend::generate(const QString &input)
 
     m_hoards = generated;
     m_status = tr("Generated %1 hoard(s) for the CR range(s) represented.").arg(generated.size());
+    m_statusError = false;
+    emit changed();
+    return true;
+}
+
+QString Backend::formatHoardText() const
+{
+    const auto translate = [](const QString &text) {
+        const QByteArray source = text.toUtf8();
+        return QCoreApplication::translate("Backend", source.constData());
+    };
+
+    QStringList lines{tr("Hoard Generator"), QString()};
+    const QLocale locale;
+    for (const QVariant &hoardValue : m_hoards) {
+        const QVariantMap hoard = hoardValue.toMap();
+        lines.append(tr("Treasure tier: %1")
+            .arg(translate(hoard.value(QStringLiteral("tierLabel")).toString())));
+        lines.append(tr("Coinage") + QLatin1Char(':'));
+        for (const QVariant &coinValue : hoard.value(QStringLiteral("coins")).toList()) {
+            const QVariantMap coin = coinValue.toMap();
+            const QString name = translate(coin.value(QStringLiteral("name")).toString());
+            const int amount = coin.value(QStringLiteral("amount")).toInt();
+            if (amount > 0) {
+                lines.append(tr("%1: %2 %3 (roll %4; %5% chance)")
+                    .arg(name)
+                    .arg(locale.toString(amount))
+                    .arg(coin.value(QStringLiteral("key")).toString())
+                    .arg(coin.value(QStringLiteral("roll")).toInt())
+                    .arg(coin.value(QStringLiteral("chance")).toInt()));
+            } else {
+                lines.append(tr("%1: none (roll %2; %3% chance)")
+                    .arg(name)
+                    .arg(coin.value(QStringLiteral("roll")).toInt())
+                    .arg(coin.value(QStringLiteral("chance")).toInt()));
+            }
+        }
+
+        lines.append(tr("Gemstones:"));
+        const QVariantList gems = hoard.value(QStringLiteral("gems")).toList();
+        if (gems.isEmpty()) {
+            lines.append(tr("No gems (roll %1; %2% chance)")
+                .arg(hoard.value(QStringLiteral("gemRoll")).toInt())
+                .arg(hoard.value(QStringLiteral("gemChance")).toInt()));
+        } else {
+            for (const QVariant &gemValue : gems) {
+                const QVariantMap gem = gemValue.toMap();
+                lines.append(tr("%1 (%2) — %3 gp")
+                    .arg(gem.value(QStringLiteral("name")).toString())
+                    .arg(gem.value(QStringLiteral("type")).toString())
+                    .arg(locale.toString(gem.value(QStringLiteral("valueGp")).toInt())));
+            }
+        }
+
+        lines.append(tr("Creature Magic Items") + QLatin1Char(':'));
+        for (const QVariant &groupValue : hoard.value(QStringLiteral("groups")).toList()) {
+            const QVariantMap group = groupValue.toMap();
+            lines.append(tr("CR %1 — %2/%3 creatures found with items · %4 total · %5% chance each · typical %6 %7")
+                .arg(group.value(QStringLiteral("crLabel")).toString())
+                .arg(group.value(QStringLiteral("creaturesWithItems")).toInt())
+                .arg(group.value(QStringLiteral("count")).toInt())
+                .arg(locale.toString(group.value(QStringLiteral("totalItems")).toInt()))
+                .arg(locale.toString(group.value(QStringLiteral("chance")).toDouble(), 'f', 1))
+                .arg(group.value(QStringLiteral("expectedItems")).toInt())
+                .arg(translate(group.value(QStringLiteral("rarity")).toString())));
+
+            const QVariantList drops = group.value(QStringLiteral("drops")).toList();
+            if (drops.isEmpty()) {
+                lines.append(tr("No creature in this group carried a magic item."));
+                continue;
+            }
+            for (const QVariant &dropValue : drops) {
+                const QVariantMap drop = dropValue.toMap();
+                const int count = drop.value(QStringLiteral("count")).toInt();
+                lines.append(QStringLiteral("  ") + (count > 1
+                    ? tr("%1 × %2").arg(drop.value(QStringLiteral("name")).toString()).arg(count)
+                    : drop.value(QStringLiteral("name")).toString()));
+
+                const QVariantList range = drop.value(QStringLiteral("priceRange")).toList();
+                const QString priceBasis = drop.value(QStringLiteral("priceBasis")).toString();
+                const QString priceBasisLabel = priceBasis == QStringLiteral("price guide")
+                    ? tr("Price guide") : tr("Rarity estimate");
+                QString price;
+                if (range.size() > 1 && range.at(0) != range.at(1)) {
+                    price = tr("%1–%2 gp")
+                        .arg(locale.toString(range.at(0).toInt()))
+                        .arg(locale.toString(range.at(1).toInt()));
+                } else {
+                    price = (priceBasis == QStringLiteral("rarity estimate")
+                        ? QStringLiteral("~") : QString())
+                        + tr("%1 gp").arg(locale.toString(drop.value(QStringLiteral("price")).toInt()));
+                }
+                lines.append(QStringLiteral("    ") + tr("%1 · %2 · %3 · %4")
+                    .arg(translate(drop.value(QStringLiteral("type")).toString()))
+                    .arg(translate(drop.value(QStringLiteral("rarity")).toString()))
+                    .arg(price)
+                    .arg(priceBasisLabel));
+
+                const QString description = drop.value(QStringLiteral("description")).toString();
+                if (!description.isEmpty()) {
+                    for (const QString &descriptionLine : description.split(QLatin1Char('\n')))
+                        lines.append(QStringLiteral("    ") + descriptionLine);
+                }
+            }
+        }
+        lines.append(QString());
+    }
+
+    return lines.join(QLatin1Char('\n'));
+}
+
+bool Backend::exportHoard(const QUrl &fileUrl)
+{
+    if (m_hoards.isEmpty()) {
+        m_status = tr("Generate a hoard before exporting.");
+        m_statusError = true;
+        emit changed();
+        return false;
+    }
+    if (!fileUrl.isLocalFile()) {
+        m_status = tr("Choose a local file to export the hoard.");
+        m_statusError = true;
+        emit changed();
+        return false;
+    }
+
+    QSaveFile file(fileUrl.toLocalFile());
+    if (!file.open(QIODevice::WriteOnly)) {
+        m_status = tr("Could not save the text file: %1").arg(file.errorString());
+        m_statusError = true;
+        emit changed();
+        return false;
+    }
+
+    const QByteArray text = formatHoardText().toUtf8();
+    if (file.write(text) != text.size()) {
+        m_status = tr("Could not save the text file: %1").arg(file.errorString());
+        m_statusError = true;
+        emit changed();
+        return false;
+    }
+    if (!file.commit()) {
+        m_status = tr("Could not save the text file: %1").arg(file.errorString());
+        m_statusError = true;
+        emit changed();
+        return false;
+    }
+
+    m_status = tr("Hoard exported as a text file.");
     m_statusError = false;
     emit changed();
     return true;

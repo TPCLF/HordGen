@@ -10,6 +10,7 @@ HordGen is a native Qt/C++ desktop app for creating creature-by-creature magic-i
 - Typical item quantities progress from one item through CR 10, to two at CR 11–12, three at CR 13–14, four at CR 15–16, and five at CR 17–20. Item rarity follows the CR from common to legendary.
 - Low-CR creatures can rarely carry a second item; exceptional hoards above CR 10 can rise to ten items at CR 19–20.
 - Results include item descriptions, rarity, item counts, and guide-price or estimated-value notes.
+- Export rolled hoards, including coins, gems, and creature magic items, to a text file.
 - Includes English, German, and Spanish interface catalogs, follows the system language, and follows Omarchy's language and accent settings when available.
 
 ## Linux desktop
@@ -23,7 +24,7 @@ sudo apt install build-essential qt6-base-dev qt6-declarative-dev \
   qt6-svg-dev qt6-base-dev-tools \
   qml6-module-qtquick qml6-module-qtquick-window \
   qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-  qml6-module-qtquick-templates
+  qml6-module-qtquick-templates qml6-module-qtquick-dialogs
 ```
 
 Build and run from the project directory:

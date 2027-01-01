@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QRandomGenerator>
+#include <QUrl>
 #include <QVariantList>
 
 class Backend : public QObject {
@@ -22,6 +23,7 @@ public:
     QVariantList hoards() const { return m_hoards; }
 
     Q_INVOKABLE bool generate(const QString &input);
+    Q_INVOKABLE bool exportHoard(const QUrl &fileUrl);
 
     static bool parseCr(const QString &text, double *cr, QString *error = nullptr);
     static double magicItemChance(double cr);
@@ -49,6 +51,7 @@ private:
     static QString crLabel(double cr);
     static QString describeJson(const QJsonValue &value);
     static QVariantMap itemDrop(const QJsonObject &item, const QString &rarity);
+    QString formatHoardText() const;
 
     QJsonObject m_catalog;
     bool m_catalogReady = false;

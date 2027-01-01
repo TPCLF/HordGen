@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -150,6 +151,12 @@ ApplicationWindow {
                             highlighted: true
                             enabled: backend.catalogReady
                             onClicked: win.generate()
+                        }
+                        Button {
+                            text: qsTr("Export as text...")
+                            enabled: backend.hoards.length > 0
+                            Accessible.name: qsTr("Export hoard as text")
+                            onClicked: exportDialog.open()
                         }
                         Label {
                             Layout.fillWidth: true
@@ -380,6 +387,15 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    FileDialog {
+        id: exportDialog
+        title: qsTr("Export hoard as text")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
+        defaultSuffix: "txt"
+        onAccepted: backend.exportHoard(selectedFile)
     }
 
     Dialog {
