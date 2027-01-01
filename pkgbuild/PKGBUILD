@@ -1,6 +1,6 @@
 pkgname=hordgen
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Native cross-platform D&D treasure hoard generator'
 arch=('x86_64' 'aarch64')
 url='https://github.com/TPCLF/HordGen'

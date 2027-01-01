@@ -130,7 +130,6 @@ ApplicationWindow {
                         id: encounters
                         Layout.fillWidth: true
                         Layout.preferredHeight: 90
-                        placeholderText: qsTr("1x CR 4\n1x CR 8\n1x CR 14")
                         text: "1x CR 4\n1x CR 8\n1x CR 14"
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
